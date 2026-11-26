@@ -1,0 +1,463 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Monthly Budget</title>
+<meta name="description" content="Monthly budget calculator with the 50/30/20 rule.">
+<style>
+  :root {
+    --bg: #f4f5f7; --card: #ffffff; --text: #1d2330; --muted: #6b7280; --line: #e5e7eb;
+    --accent: #2563eb; --good: #16a34a; --bad: #dc2626; --input: #f9fafb;
+    --need: #2563eb; --want: #d97706; --save: #16a34a;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: #111418; --card: #1a1e24; --text: #e6e8eb; --muted: #9aa3ae; --line: #2a3038;
+      --accent: #60a5fa; --good: #4ade80; --bad: #f87171; --input: #13171c;
+      --need: #60a5fa; --want: #fbbf24; --save: #4ade80; }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text);
+    font: 15px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  .wrap { max-width: 1100px; margin: 0 auto; padding: 24px 16px 48px; }
+  header { display: flex; flex-wrap: wrap; gap: 12px; align-items: end; justify-content: space-between; margin-bottom: 20px; }
+  h1 { margin: 0; font-size: 26px; }
+  .sub { color: var(--muted); font-size: 14px; }
+  .controls { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+  .monthnav { display: flex; gap: 4px; align-items: center; }
+  .grid { display: grid; grid-template-columns: 1fr 380px; gap: 20px; align-items: start; }
+  @media (max-width: 900px) { .grid { grid-template-columns: 1fr; } }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 18px; margin-bottom: 20px; }
+  .card h2 { margin: 0 0 10px; font-size: 16px; display: flex; gap: 10px; justify-content: space-between; align-items: center; }
+  .sum { font-variant-numeric: tabular-nums; color: var(--muted); font-weight: 600; white-space: nowrap; }
+  input.title { font-weight: 700; font-size: 16px; border-color: transparent; background: transparent; padding: 4px 6px; margin-left: -6px; }
+  input.title:hover { border-color: var(--line); }
+  .row { display: grid; grid-template-columns: 1fr 104px 140px 34px; gap: 8px; align-items: center; padding: 5px 0; border-bottom: 1px solid var(--line); }
+  .row.inc { grid-template-columns: 1fr 140px 34px; }
+  .row:last-of-type { border-bottom: 0; }
+  @media (max-width: 560px) {
+    .row { grid-template-columns: 1fr 1fr 34px; }
+    .row > .name { grid-column: 1 / -1; }
+    .row.inc { grid-template-columns: 1fr 120px 34px; }
+    .row.inc > .name { grid-column: auto; }
+  }
+  input, select { width: 100%; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px;
+    background: var(--input); color: var(--text); font: inherit; min-width: 0; }
+  input[type=number] { text-align: right; font-variant-numeric: tabular-nums; }
+  input:focus, select:focus { outline: 2px solid var(--accent); outline-offset: -1px; }
+  select.type { font-weight: 600; font-size: 13px; }
+  select.t-need { color: var(--need); } select.t-want { color: var(--want); } select.t-save { color: var(--save); }
+  button { font: inherit; border-radius: 8px; border: 1px solid var(--line); background: var(--card);
+    color: var(--text); padding: 8px 12px; cursor: pointer; }
+  button:hover { border-color: var(--accent); }
+  button.primary { background: var(--accent); color: #fff; border-color: var(--accent); }
+  button.icon { padding: 6px 0; width: 34px; color: var(--muted); }
+  button.icon:hover { color: var(--bad); border-color: var(--bad); }
+  button.link { border: 0; background: none; color: var(--muted); padding: 6px 4px; font-size: 13px; }
+  button.link:hover { color: var(--bad); }
+  .actions { display: flex; justify-content: space-between; align-items: center; margin-top: 10px; gap: 8px; flex-wrap: wrap; }
+  .big { font-size: 32px; font-weight: 700; font-variant-numeric: tabular-nums; margin: 4px 0; }
+  .pos { color: var(--good); } .neg { color: var(--bad); }
+  .kv { display: flex; justify-content: space-between; padding: 4px 0; font-variant-numeric: tabular-nums; }
+  .kv span:first-child { color: var(--muted); }
+  .bar { height: 10px; background: var(--line); border-radius: 6px; overflow: hidden; margin: 10px 0 4px; }
+  .bar > div { height: 100%; background: var(--accent); transition: width .2s; }
+  .rule .r { margin: 14px 0; }
+  .rule .top { display: flex; justify-content: space-between; gap: 8px; font-size: 14px; font-variant-numeric: tabular-nums; }
+  .rule .top b { font-weight: 600; }
+  .rule .track { position: relative; height: 10px; background: var(--line); border-radius: 6px; margin: 6px 0 3px; }
+  .rule .track .fill { height: 100%; border-radius: 6px; transition: width .2s; }
+  .rule .track .mark { position: absolute; top: -3px; bottom: -3px; width: 2px; background: var(--text); opacity: .6; }
+  .rule .status { font-size: 13px; }
+  .split { display: flex; gap: 6px; align-items: center; font-size: 13px; color: var(--muted); }
+  .split input { width: 58px; padding: 4px 6px; }
+  .dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 6px; }
+  .breakdown .item { margin: 8px 0; }
+  .breakdown .top { display: flex; justify-content: space-between; gap: 8px; font-size: 14px; font-variant-numeric: tabular-nums; }
+  .breakdown .track { height: 6px; background: var(--line); border-radius: 4px; overflow: hidden; margin-top: 3px; }
+  .breakdown .track div { height: 100%; }
+  .empty { color: var(--muted); font-size: 14px; padding: 6px 0; }
+  .muted { color: var(--muted); font-size: 13px; }
+  .note { font-size: 13px; color: var(--muted); margin-top: 6px; min-height: 1em; }
+  .legend { display: flex; gap: 14px; flex-wrap: wrap; font-size: 13px; color: var(--muted); margin-bottom: 16px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <h1>Monthly Budget</h1>
+      <div class="sub">Everything totals up as you type and is saved in this browser. Each month is kept separately.</div>
+    </div>
+    <div class="controls">
+      <div class="monthnav">
+        <button id="prev" title="Previous month">‹</button>
+        <input type="month" id="month" style="width:auto">
+        <button id="next" title="Next month">›</button>
+      </div>
+      <select id="currency" style="width:auto">
+        <option value="JOD">JOD — Jordanian dinar</option>
+        <option value="USD">USD — US dollar</option>
+        <option value="EUR">EUR — Euro</option>
+        <option value="GBP">GBP — British pound</option>
+        <option value="SAR">SAR — Saudi riyal</option>
+        <option value="AED">AED — UAE dirham</option>
+        <option value="KWD">KWD — Kuwaiti dinar</option>
+        <option value="QAR">QAR — Qatari riyal</option>
+        <option value="EGP">EGP — Egyptian pound</option>
+        <option value="ILS">ILS — Israeli shekel</option>
+        <option value="TRY">TRY — Turkish lira</option>
+        <option value="INR">INR — Indian rupee</option>
+        <option value="">No currency</option>
+      </select>
+    </div>
+  </header>
+  <div class="note" id="month-note" style="margin:-12px 0 12px"></div>
+
+  <div class="legend">
+    <span><span class="dot" style="background:var(--need)"></span>Need — rent, bills, food, transport, family basics</span>
+    <span><span class="dot" style="background:var(--want)"></span>Want — nice-to-haves you could cut</span>
+    <span><span class="dot" style="background:var(--save)"></span>Save — savings and paying off debt</span>
+  </div>
+
+  <div class="grid">
+    <main id="main">
+      <section class="card" id="income-card"></section>
+      <div id="sections"></div>
+      <button id="add-section">+ Add section</button>
+    </main>
+
+    <aside>
+      <section class="card">
+        <div class="muted">Left over this month</div>
+        <div class="big" id="left">0</div>
+        <div class="bar"><div id="spent-bar" style="width:0"></div></div>
+        <div class="muted" id="spent-pct"></div>
+        <div style="margin-top:12px">
+          <div class="kv"><span>Income</span><span id="t-income"></span></div>
+          <div class="kv"><span>Spending &amp; saving</span><span id="t-exp"></span></div>
+          <div class="kv"><span id="t-day-label">Per day left</span><span id="t-day"></span></div>
+        </div>
+      </section>
+
+      <section class="card rule">
+        <h2>50 / 30 / 20 rule</h2>
+        <div class="split">Your split:
+          <input type="number" id="p-need" min="0" max="100"> /
+          <input type="number" id="p-want" min="0" max="100"> /
+          <input type="number" id="p-save" min="0" max="100"> %
+        </div>
+        <div class="note" id="split-note"></div>
+        <div id="rule"></div>
+        <div class="muted" id="rule-tip"></div>
+      </section>
+
+      <section class="card breakdown">
+        <h2>Where it goes</h2>
+        <div id="breakdown"></div>
+      </section>
+
+      <section class="card">
+        <h2>Tools</h2>
+        <div class="controls">
+          <button id="zero">Zero this month's amounts</button>
+          <button id="export">Download backup</button>
+          <button id="import">Restore backup</button>
+          <button id="reset">Start over</button>
+          <input type="file" id="import-file" accept="application/json" hidden>
+        </div>
+      </section>
+    </aside>
+  </div>
+</div>
+
+<script>
+const KEY = 'budget-calculator-v2';
+const TYPES = { need: 'Need', want: 'Want', save: 'Save' };
+const uid = () => Math.random().toString(36).slice(2, 10);
+const item = (name, type, amount = '') => ({ id: uid(), name, type, amount });
+const thisMonth = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`; };
+
+function defaultBudget() {
+  return {
+    income: [item('Salary', null)],
+    sections: [
+      { id: uid(), name: 'Bills & living', newType: 'need', items: [
+        item('Electricity', 'need'), item('Water', 'need'), item('Gas (home)', 'need'), item('Grocery', 'need'),
+        item('Phone subscription 1', 'need'), item('Phone subscription 2', 'need'), item('Car gas', 'need'),
+        item('Cigarettes', 'want'), item('Others', 'want')] },
+      { id: uid(), name: 'Family', newType: 'need', items: [item('Wife', 'need'), item('Son', 'need')] },
+      { id: uid(), name: 'People', newType: 'want', addLabel: '+ Add person', items: [] },
+      { id: uid(), name: 'Savings & debt', newType: 'save', items: [item('Credit', 'save'), item('Emergency fund', 'save')] },
+    ],
+  };
+}
+
+function migrateV1() {
+  try {
+    const old = JSON.parse(localStorage.getItem('budget-calculator-v1'));
+    if (!old) return null;
+    const b = defaultBudget(), v = old.values || {};
+    const map = { 'Electricity': 'electricity', 'Water': 'water', 'Gas (home)': 'gas', 'Grocery': 'grocery',
+      'Phone subscription 1': 'phone1', 'Phone subscription 2': 'phone2', 'Car gas': 'cargas', 'Cigarettes': 'cigarettes',
+      'Others': 'others', 'Wife': 'wife', 'Son': 'son', 'Credit': 'credit' };
+    b.income[0].amount = v.income ?? '';
+    b.sections.forEach(s => s.items.forEach(i => { if (map[i.name]) i.amount = v[map[i.name]] ?? ''; }));
+    b.sections[2].items = (old.people || []).map(p => item(p.name, 'want', p.amount));
+    const cur = { '$': 'USD', '€': 'EUR', '£': 'GBP', '₪': 'ILS', '₺': 'TRY', 'AED ': 'AED', 'SAR ': 'SAR', '₹': 'INR', '': '' };
+    const month = old.month || thisMonth();
+    return { currency: cur[old.currency] ?? 'JOD', month, split: { need: 50, want: 30, save: 20 }, months: { [month]: b } };
+  } catch (e) { return null; }
+}
+
+function load() {
+  try { const s = JSON.parse(localStorage.getItem(KEY)); if (s && s.months) return s; } catch (e) {}
+  const m = migrateV1(); if (m) return m;
+  const month = thisMonth();
+  return { currency: 'JOD', month, split: { need: 50, want: 30, save: 20 }, months: { [month]: defaultBudget() } };
+}
+function save() { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {} }
+
+let state = load();
+const B = () => state.months[state.month];
+
+// ---------- formatting ----------
+let fmtr;
+function setFormatter() {
+  fmtr = state.currency
+    ? new Intl.NumberFormat('en-US', { style: 'currency', currency: state.currency, minimumFractionDigits: 0 })
+    : new Intl.NumberFormat('en-US', { maximumFractionDigits: 2 });
+}
+const fmt = n => fmtr.format(Math.abs(n) < 1e-9 ? 0 : n);
+const num = v => { const n = parseFloat(v); return isFinite(n) ? n : 0; };
+const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+
+// ---------- months ----------
+function ensureMonth(m) {
+  const note = document.getElementById('month-note');
+  note.textContent = '';
+  if (state.months[m]) return;
+  const earlier = Object.keys(state.months).filter(k => k < m).sort();
+  const src = earlier.length ? earlier[earlier.length - 1] : Object.keys(state.months).sort()[0];
+  if (src) {
+    const copy = JSON.parse(JSON.stringify(state.months[src]));
+    state.months[m] = copy;
+    note.textContent = `New month — started from your ${src} budget. Change any amounts that are different this month.`;
+  } else state.months[m] = defaultBudget();
+}
+function shiftMonth(delta) {
+  const [y, mo] = state.month.split('-').map(Number);
+  const d = new Date(y, mo - 1 + delta, 1);
+  goMonth(`${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`);
+}
+function goMonth(m) {
+  if (!m) return;
+  ensureMonth(m); state.month = m; save();
+  document.getElementById('month').value = m;
+  render();
+}
+
+// ---------- rendering ----------
+const typeSelect = t => `<select class="type t-${t}" data-f="type" aria-label="Type">${
+  Object.entries(TYPES).map(([k, l]) => `<option value="${k}"${k === t ? ' selected' : ''}>${l}</option>`).join('')}</select>`;
+const amountInput = a => `<input type="number" min="0" step="any" inputmode="decimal" placeholder="0" value="${esc(a)}" data-f="amount" aria-label="Amount">`;
+
+function render() {
+  const b = B();
+  document.getElementById('income-card').innerHTML = `
+    <h2>Income <span class="sum" data-sum="income"></span></h2>
+    ${b.income.map(i => `<div class="row inc" data-sec="income" data-id="${i.id}">
+      <input class="name" type="text" placeholder="Income source" value="${esc(i.name)}" data-f="name">
+      ${amountInput(i.amount)}
+      <button class="icon" title="Remove" data-act="del">✕</button></div>`).join('') || '<div class="empty">No income yet.</div>'}
+    <div class="actions"><button class="primary" data-act="add" data-sec="income">+ Add income</button></div>`;
+
+  document.getElementById('sections').innerHTML = b.sections.map(s => `
+    <section class="card">
+      <h2><input class="title" type="text" value="${esc(s.name)}" data-title="${s.id}" aria-label="Section name">
+        <span class="sum" data-sum="${s.id}"></span></h2>
+      ${s.items.map(i => `<div class="row" data-sec="${s.id}" data-id="${i.id}">
+        <input class="name" type="text" placeholder="Name" value="${esc(i.name)}" data-f="name">
+        ${typeSelect(i.type)}
+        ${amountInput(i.amount)}
+        <button class="icon" title="Remove" data-act="del">✕</button></div>`).join('') || '<div class="empty">Nothing here yet.</div>'}
+      <div class="actions">
+        <button class="primary" data-act="add" data-sec="${s.id}">${esc(s.addLabel || '+ Add item')}</button>
+        <button class="link" data-act="delsec" data-sec="${s.id}">Remove section</button>
+      </div>
+    </section>`).join('');
+  update();
+}
+
+function findList(secId) { return secId === 'income' ? B().income : B().sections.find(s => s.id === secId)?.items; }
+
+function update() {
+  const b = B();
+  const income = b.income.reduce((a, i) => a + num(i.amount), 0);
+  const all = b.sections.flatMap(s => s.items);
+  const by = { need: 0, want: 0, save: 0 };
+  all.forEach(i => by[i.type] += num(i.amount));
+  const out = by.need + by.want + by.save, left = income - out;
+
+  document.querySelector('[data-sum="income"]').textContent = fmt(income);
+  b.sections.forEach(s => {
+    const el = document.querySelector(`[data-sum="${s.id}"]`);
+    if (el) el.textContent = fmt(s.items.reduce((a, i) => a + num(i.amount), 0));
+  });
+
+  document.getElementById('t-income').textContent = fmt(income);
+  document.getElementById('t-exp').textContent = fmt(out);
+  const leftEl = document.getElementById('left');
+  leftEl.textContent = fmt(left);
+  leftEl.className = 'big ' + (left < 0 ? 'neg' : left > 0 ? 'pos' : '');
+  const pct = income > 0 ? out / income * 100 : (out > 0 ? 100 : 0);
+  const bar = document.getElementById('spent-bar');
+  bar.style.width = Math.min(pct, 100) + '%';
+  bar.style.background = pct > 100 ? 'var(--bad)' : 'var(--accent)';
+  document.getElementById('spent-pct').textContent = income > 0
+    ? `${pct.toFixed(0)}% of income used` + (left < 0 ? ` — over by ${fmt(-left)}` : '')
+    : 'Enter your income to see what is left';
+
+  // per day: days remaining if this is the current month, otherwise days in the month
+  const [y, m] = state.month.split('-').map(Number);
+  const dim = new Date(y, m, 0).getDate();
+  const now = new Date();
+  const isNow = now.getFullYear() === y && now.getMonth() + 1 === m;
+  const days = isNow ? dim - now.getDate() + 1 : dim;
+  document.getElementById('t-day-label').textContent = isNow ? `Per day for the ${days} days left` : `Per day (${days} days)`;
+  document.getElementById('t-day').textContent = fmt(left / days);
+
+  renderRule(income, by, left, all);
+
+  const items = all.filter(i => num(i.amount) > 0).sort((a, c) => num(c.amount) - num(a.amount));
+  document.getElementById('breakdown').innerHTML = items.length ? items.map(i => {
+    const a = num(i.amount), p = a / out * 100;
+    return `<div class="item"><div class="top"><span><span class="dot" style="background:var(--${i.type})"></span>${esc(i.name || 'Unnamed')}</span>
+      <span>${fmt(a)} · ${p.toFixed(0)}%</span></div>
+      <div class="track"><div style="width:${p}%;background:var(--${i.type})"></div></div></div>`;
+  }).join('') : '<div class="empty">Add amounts to see the breakdown.</div>';
+}
+
+function renderRule(income, by, left, all) {
+  const sp = state.split, total = num(sp.need) + num(sp.want) + num(sp.save);
+  document.getElementById('split-note').textContent = total !== 100 ? `Your split adds up to ${total}%, not 100%.` : '';
+  const el = document.getElementById('rule'), tip = document.getElementById('rule-tip');
+  if (income <= 0) { el.innerHTML = '<div class="empty">Enter your income to compare against the rule.</div>'; tip.textContent = ''; return; }
+
+  const unspent = Math.max(left, 0);
+  const rows = [
+    { k: 'need', label: 'Needs', actual: by.need },
+    { k: 'want', label: 'Wants', actual: by.want },
+    { k: 'save', label: 'Savings & debt', actual: by.save + unspent, extra: unspent > 0 ? ` (incl. ${fmt(unspent)} unspent)` : '' },
+  ];
+  el.innerHTML = rows.map(r => {
+    const target = income * num(sp[r.k]) / 100, pct = r.actual / income * 100;
+    const diff = r.actual - target;
+    let status;
+    if (r.k === 'save') status = diff >= 0 ? `<span class="pos">On track — ${fmt(diff)} above target</span>` : `<span class="neg">Short by ${fmt(-diff)}</span>`;
+    else status = diff <= 0 ? `<span class="pos">${fmt(-diff)} under target</span>` : `<span class="neg">Over by ${fmt(diff)}</span>`;
+    return `<div class="r">
+      <div class="top"><b><span class="dot" style="background:var(--${r.k})"></span>${r.label} · ${num(sp[r.k])}%</b>
+        <span>${fmt(r.actual)} of ${fmt(target)}</span></div>
+      <div class="track"><div class="fill" style="width:${Math.min(pct, 100)}%;background:var(--${r.k})"></div>
+        <div class="mark" style="left:${Math.min(num(sp[r.k]), 100)}%" title="Target"></div></div>
+      <div class="status">${pct.toFixed(0)}% of income${r.extra || ''} — ${status}</div></div>`;
+  }).join('');
+
+  const overWants = by.want - income * num(sp.want) / 100;
+  const overNeeds = by.need - income * num(sp.need) / 100;
+  const top = t => all.filter(i => i.type === t && num(i.amount) > 0).sort((a, c) => num(c.amount) - num(a.amount))[0];
+  const tw = top('want'), tn = top('need');
+  if (left < 0) tip.textContent = `You're spending ${fmt(-left)} more than you earn. Start with your biggest want${tw ? `: ${tw.name} (${fmt(num(tw.amount))})` : ''}.`;
+  else if (overWants > 0) tip.textContent = `Wants are ${fmt(overWants)} over target${tw ? ` — biggest is ${tw.name} (${fmt(num(tw.amount))})` : ''}. Moving that money to savings would balance the rule.`;
+  else if (overNeeds > 0) tip.textContent = `Needs are ${fmt(overNeeds)} over target${tn ? ` — biggest is ${tn.name} (${fmt(num(tn.amount))})` : ''}. Check if any "need" is really a want.`;
+  else tip.textContent = 'Your budget fits the rule. The marker on each bar shows the target.';
+}
+
+// ---------- events ----------
+const main = document.getElementById('main');
+main.addEventListener('input', e => {
+  const t = e.target;
+  if (t.dataset.title) { const s = B().sections.find(s => s.id === t.dataset.title); if (s) s.name = t.value; save(); return; }
+  const row = t.closest('[data-id]'); if (!row || !t.dataset.f) return;
+  const it = findList(row.dataset.sec)?.find(i => i.id === row.dataset.id); if (!it) return;
+  it[t.dataset.f] = t.value;
+  if (t.dataset.f === 'type') t.className = `type t-${t.value}`;
+  save(); update();
+});
+main.addEventListener('click', e => {
+  const btn = e.target.closest('[data-act]'); if (!btn) return;
+  const act = btn.dataset.act;
+  if (act === 'add') {
+    const secId = btn.dataset.sec;
+    if (secId === 'income') B().income.push(item('', null));
+    else { const s = B().sections.find(s => s.id === secId); s.items.push(item('', s.newType || 'need')); }
+    save(); render();
+    const rows = document.querySelectorAll(`[data-sec="${secId}"][data-id] .name`);
+    rows[rows.length - 1]?.focus();
+  } else if (act === 'del') {
+    const row = btn.closest('[data-id]'), list = findList(row.dataset.sec);
+    list.splice(list.findIndex(i => i.id === row.dataset.id), 1);
+    save(); render();
+  } else if (act === 'delsec') {
+    const s = B().sections.find(s => s.id === btn.dataset.sec);
+    if (s.items.length && !confirm(`Remove "${s.name}" and its ${s.items.length} item(s)?`)) return;
+    B().sections = B().sections.filter(x => x !== s); save(); render();
+  }
+});
+document.getElementById('add-section').addEventListener('click', () => {
+  B().sections.push({ id: uid(), name: 'New section', newType: 'want', items: [item('', 'want')] });
+  save(); render();
+  const titles = document.querySelectorAll('input.title'); titles[titles.length - 1].select();
+});
+
+const monthEl = document.getElementById('month'), curEl = document.getElementById('currency');
+monthEl.addEventListener('change', () => goMonth(monthEl.value));
+document.getElementById('prev').addEventListener('click', () => shiftMonth(-1));
+document.getElementById('next').addEventListener('click', () => shiftMonth(1));
+curEl.addEventListener('change', () => { state.currency = curEl.value; setFormatter(); save(); update(); });
+
+['need', 'want', 'save'].forEach(k => {
+  const inp = document.getElementById('p-' + k);
+  inp.value = state.split[k];
+  inp.addEventListener('input', () => { state.split[k] = inp.value; save(); update(); });
+});
+
+document.getElementById('zero').addEventListener('click', () => {
+  if (!confirm('Set every amount in this month to empty? Your items stay.')) return;
+  const b = B(); b.income.forEach(i => i.amount = ''); b.sections.forEach(s => s.items.forEach(i => i.amount = ''));
+  save(); render();
+});
+document.getElementById('reset').addEventListener('click', () => {
+  if (!confirm('Delete ALL months and go back to the default categories? Download a backup first if unsure.')) return;
+  const m = thisMonth();
+  state = { currency: state.currency, month: m, split: { need: 50, want: 30, save: 20 }, months: { [m]: defaultBudget() } };
+  save(); location.reload();
+});
+document.getElementById('export').addEventListener('click', () => {
+  const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob); a.download = `budget-backup-${new Date().toISOString().slice(0, 10)}.json`;
+  a.click(); URL.revokeObjectURL(a.href);
+});
+const fileEl = document.getElementById('import-file');
+document.getElementById('import').addEventListener('click', () => fileEl.click());
+fileEl.addEventListener('change', async () => {
+  const f = fileEl.files[0]; if (!f) return;
+  try {
+    const s = JSON.parse(await f.text());
+    if (!s.months || !s.month) throw new Error('not a budget backup');
+    if (!confirm('Replace everything here with this backup?')) return;
+    state = s; save(); location.reload();
+  } catch (e) { alert('That file is not a valid budget backup.'); }
+  fileEl.value = '';
+});
+
+// ---------- start ----------
+if (!state.split) state.split = { need: 50, want: 30, save: 20 };
+ensureMonth(state.month);
+monthEl.value = state.month; curEl.value = state.currency;
+setFormatter(); save(); render();
+</script>
+</body>
+</html>
