@@ -7,18 +7,39 @@
 <meta name="description" content="Monthly budget calculator with the 50/30/20 rule.">
 <style>
   :root {
-    --bg: #f4f5f7; --card: #ffffff; --text: #1d2330; --muted: #6b7280; --line: #e5e7eb;
-    --accent: #2563eb; --good: #16a34a; --bad: #dc2626; --input: #f9fafb;
-    --need: #2563eb; --want: #d97706; --save: #16a34a;
+    --bg: #f5f1ff; --bg2: #fbe9f7; --card: rgba(255,255,255,.86); --text: #241a3d; --muted: #6e6489; --line: #e6ddf7;
+    --accent: #7c3aed; --accent2: #c026d3; --good: #059669; --bad: #e11d48; --input: #faf7ff;
+    --need: #7c3aed; --want: #db2777; --save: #0d9488;
+    --grad: linear-gradient(135deg, #6d28d9 0%, #a21caf 55%, #db2777 100%);
+    --shadow: 0 6px 24px rgba(109, 40, 217, .10);
   }
   @media (prefers-color-scheme: dark) {
-    :root { --bg: #111418; --card: #1a1e24; --text: #e6e8eb; --muted: #9aa3ae; --line: #2a3038;
-      --accent: #60a5fa; --good: #4ade80; --bad: #f87171; --input: #13171c;
-      --need: #60a5fa; --want: #fbbf24; --save: #4ade80; }
+    :root { --bg: #140d24; --bg2: #24102e; --card: rgba(32,22,54,.88); --text: #efe9ff; --muted: #a99cc8; --line: #3a2b5c;
+      --accent: #a78bfa; --accent2: #e879f9; --good: #34d399; --bad: #fb7185; --input: #1a1230;
+      --need: #a78bfa; --want: #f472b6; --save: #2dd4bf;
+      --grad: linear-gradient(135deg, #7c3aed 0%, #a21caf 55%, #db2777 100%);
+      --shadow: 0 6px 24px rgba(0,0,0,.35); }
   }
   * { box-sizing: border-box; }
-  body { margin: 0; background: var(--bg); color: var(--text);
+  body { margin: 0; color: var(--text); min-height: 100vh; background-color: var(--bg);
+    background-image: radial-gradient(1100px 600px at 0% 0%, var(--bg2), transparent 60%),
+      radial-gradient(900px 600px at 100% 0%, color-mix(in srgb, var(--accent) 14%, transparent), transparent 60%),
+      linear-gradient(180deg, var(--bg), var(--bg));
+    background-attachment: fixed;
     font: 15px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  h1 { background: var(--grad); -webkit-background-clip: text; background-clip: text; color: transparent; font-weight: 800; }
+  .card { box-shadow: var(--shadow); backdrop-filter: blur(6px); }
+  button.primary, .tabs button.active { background: var(--grad) !important; color: #fff !important; border-color: transparent !important; }
+  button.primary:hover { filter: brightness(1.08); }
+  .tabs { border-bottom: 0 !important; gap: 6px !important; }
+  .tabs button { border-radius: 999px !important; border: 1px solid var(--line) !important; background: var(--card) !important; }
+  .hero { background: var(--grad) !important; color: #fff; border: 0 !important; }
+  .hero .muted, .hero .kv span:first-child { color: rgba(255,255,255,.8) !important; }
+  .hero .big { color: #fff !important; }
+  .hero .bar { background: rgba(255,255,255,.25) !important; }
+  .hero .bar > div { background: #fff !important; }
+  .hero .bar > div.over { background: #fecdd3 !important; }
+  .hero .kv span { color: #fff; }
   .wrap { max-width: 1100px; margin: 0 auto; padding: 24px 16px 48px; }
   header { display: flex; flex-wrap: wrap; gap: 12px; align-items: end; justify-content: space-between; margin-bottom: 20px; }
   h1 { margin: 0; font-size: 26px; }
@@ -80,6 +101,27 @@
   .muted { color: var(--muted); font-size: 13px; }
   .note { font-size: 13px; color: var(--muted); margin-top: 6px; min-height: 1em; }
   .legend { display: flex; gap: 14px; flex-wrap: wrap; font-size: 13px; color: var(--muted); margin-bottom: 16px; }
+  .tabs { display: flex; gap: 4px; margin-bottom: 18px; border-bottom: 1px solid var(--line); }
+  .tabs button { border: 0; border-bottom: 2px solid transparent; border-radius: 0; background: none; padding: 10px 14px; color: var(--muted); font-weight: 600; }
+  .tabs button.active { color: var(--text); border-bottom-color: var(--accent); }
+  .logform { display: grid; grid-template-columns: 150px 1fr 1fr 120px auto; gap: 8px; }
+  @media (max-width: 700px) { .logform { grid-template-columns: 1fr 1fr; } .logform button { grid-column: 1 / -1; } }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+  .chips button { padding: 4px 10px; font-size: 13px; border-radius: 999px; }
+  .entry { display: grid; grid-template-columns: 1fr auto 34px; gap: 8px; align-items: center; padding: 6px 0; border-bottom: 1px solid var(--line); }
+  .entry:last-child { border-bottom: 0; }
+  .entry .amt { font-variant-numeric: tabular-nums; font-weight: 600; }
+  .entry .n { color: var(--muted); font-size: 13px; }
+  .days { display: flex; align-items: flex-end; gap: 2px; height: 150px; padding-top: 6px; }
+  .days .d { flex: 1; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; height: 100%;
+    cursor: pointer; border: 0; background: none; padding: 0; min-width: 0; border-radius: 0; }
+  .days .b { width: 100%; background: linear-gradient(0deg, var(--accent), var(--accent2)); border-radius: 3px 3px 0 0; min-height: 2px; opacity: .7; }
+  .days .d.z .b { background: var(--line); opacity: 1; }
+  .days .d:hover .b { opacity: 1; }
+  .days .d.sel .b { opacity: 1; background: var(--want); }
+  .days .l { font-size: 9px; color: var(--muted); height: 12px; margin-top: 3px; }
+  .dayhead { display: flex; justify-content: space-between; font-weight: 600; font-size: 14px; margin: 14px 0 2px; color: var(--muted); }
+  details summary { cursor: pointer; font-weight: 700; }
 </style>
 </head>
 <body>
@@ -114,6 +156,12 @@
   </header>
   <div class="note" id="month-note" style="margin:-12px 0 12px"></div>
 
+  <nav class="tabs">
+    <button data-tab="budget">Budget</button>
+    <button data-tab="tracker">Daily tracker</button>
+  </nav>
+
+  <div id="view-budget">
   <div class="legend">
     <span><span class="dot" style="background:var(--need)"></span>Need — rent, bills, food, transport, family basics</span>
     <span><span class="dot" style="background:var(--want)"></span>Want — nice-to-haves you could cut</span>
@@ -128,7 +176,7 @@
     </main>
 
     <aside>
-      <section class="card">
+      <section class="card hero">
         <div class="muted">Left over this month</div>
         <div class="big" id="left">0</div>
         <div class="bar"><div id="spent-bar" style="width:0"></div></div>
@@ -137,6 +185,7 @@
           <div class="kv"><span>Income</span><span id="t-income"></span></div>
           <div class="kv"><span>Spending &amp; saving</span><span id="t-exp"></span></div>
           <div class="kv"><span id="t-day-label">Per day left</span><span id="t-day"></span></div>
+          <div class="kv"><span>Tracked spending so far</span><span id="t-tracked"></span></div>
         </div>
       </section>
 
@@ -168,6 +217,62 @@
         </div>
       </section>
     </aside>
+  </div>
+  </div>
+
+  <div id="view-tracker" hidden>
+    <div class="grid">
+      <main id="tracker-main">
+        <section class="card">
+          <h2>Add what you spent</h2>
+          <form id="log-form" class="logform" autocomplete="off">
+            <input type="date" id="log-date" required aria-label="Date">
+            <input type="text" id="log-cat" list="cat-list" placeholder="Category" required aria-label="Category">
+            <input type="text" id="log-note" placeholder="Note (optional)" aria-label="Note">
+            <input type="number" id="log-amount" min="0" step="any" inputmode="decimal" placeholder="Amount" required aria-label="Amount">
+            <button class="primary" type="submit">Add</button>
+          </form>
+          <datalist id="cat-list"></datalist>
+          <div class="chips" id="chips"></div>
+          <div class="muted" style="margin-top:8px">Tap a category, type the amount, press Add. Use the same name as a budget item (like "Cigarettes") to compare against your budget.</div>
+        </section>
+
+        <section class="card">
+          <h2><span id="day-title">Today</span> <span class="sum" id="day-sum"></span></h2>
+          <div id="day-list"></div>
+        </section>
+
+        <section class="card">
+          <h2>This month, day by day</h2>
+          <div class="days" id="days-chart"></div>
+          <div class="muted" style="margin-top:6px">Tap a day to see what you spent on it.</div>
+        </section>
+
+        <section class="card">
+          <details>
+            <summary>All entries this month <span class="sum" id="all-count"></span></summary>
+            <div id="all-list"></div>
+          </details>
+        </section>
+      </main>
+
+      <aside>
+        <section class="card hero">
+          <div class="muted">Spent this month (tracked)</div>
+          <div class="big" id="tr-total">0</div>
+          <div style="margin-top:8px">
+            <div class="kv"><span>Average per day</span><span id="tr-avg"></span></div>
+            <div class="kv"><span id="tr-pace-label">On pace for</span><span id="tr-pace"></span></div>
+            <div class="kv"><span>Days logged</span><span id="tr-days"></span></div>
+            <div class="kv"><span>Biggest day</span><span id="tr-big"></span></div>
+          </div>
+        </section>
+        <section class="card breakdown">
+          <h2>Where it usually goes</h2>
+          <div id="cat-break"></div>
+        </section>
+      </aside>
+    </div>
   </div>
 </div>
 
@@ -219,6 +324,7 @@ function load() {
 function save() { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {} }
 
 let state = load();
+if (!Array.isArray(state.log)) state.log = [];
 const B = () => state.months[state.month];
 
 // ---------- formatting ----------
@@ -254,7 +360,8 @@ function goMonth(m) {
   if (!m) return;
   ensureMonth(m); state.month = m; save();
   document.getElementById('month').value = m;
-  render();
+  if (!selDate.startsWith(m + '-')) selDate = today().startsWith(m + '-') ? today() : `${m}-01`;
+  render(); renderTracker();
 }
 
 // ---------- rendering ----------
@@ -309,11 +416,11 @@ function update() {
   document.getElementById('t-exp').textContent = fmt(out);
   const leftEl = document.getElementById('left');
   leftEl.textContent = fmt(left);
-  leftEl.className = 'big ' + (left < 0 ? 'neg' : left > 0 ? 'pos' : '');
+  leftEl.textContent = (left < 0 ? '−' : '') + fmt(Math.abs(left));
   const pct = income > 0 ? out / income * 100 : (out > 0 ? 100 : 0);
   const bar = document.getElementById('spent-bar');
   bar.style.width = Math.min(pct, 100) + '%';
-  bar.style.background = pct > 100 ? 'var(--bad)' : 'var(--accent)';
+  bar.classList.toggle('over', pct > 100);
   document.getElementById('spent-pct').textContent = income > 0
     ? `${pct.toFixed(0)}% of income used` + (left < 0 ? ` — over by ${fmt(-left)}` : '')
     : 'Enter your income to see what is left';
@@ -326,6 +433,7 @@ function update() {
   const days = isNow ? dim - now.getDate() + 1 : dim;
   document.getElementById('t-day-label').textContent = isNow ? `Per day for the ${days} days left` : `Per day (${days} days)`;
   document.getElementById('t-day').textContent = fmt(left / days);
+  document.getElementById('t-tracked').textContent = fmt(monthEntries().reduce((a, e) => a + num(e.amount), 0));
 
   renderRule(income, by, left, all);
 
@@ -453,11 +561,144 @@ fileEl.addEventListener('change', async () => {
   fileEl.value = '';
 });
 
+// ---------- daily tracker ----------
+const DEFAULT_CATS = ['Meals', 'Cigarettes', 'Coffee', 'Car gas', 'Grocery', 'Transport', 'Shopping', 'Family', 'Bills', 'Other'];
+const pad = n => String(n).padStart(2, '0');
+function today() { const d = new Date(); return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`; }
+let selDate = today();
+const ckey = s => (s || '').trim().toLowerCase();
+function monthEntries() { return state.log.filter(e => e.date && e.date.startsWith(state.month + '-')); }
+function dayLabel(ds, long) {
+  const [y, m, d] = ds.split('-').map(Number);
+  return new Date(y, m - 1, d).toLocaleDateString('en-GB', long ? { weekday: 'long', day: 'numeric', month: 'long' } : { weekday: 'short', day: 'numeric', month: 'short' });
+}
+const entryRow = e => `<div class="entry"><div><b>${esc(e.cat)}</b>${e.note ? ` <span class="n">· ${esc(e.note)}</span>` : ''}</div>
+  <span class="amt">${fmt(num(e.amount))}</span><button class="icon" title="Delete" data-del-log="${e.id}">✕</button></div>`;
+
+function renderTracker() {
+  const entries = monthEntries();
+  const sumOf = list => list.reduce((a, e) => a + num(e.amount), 0);
+
+  // categories: most used first, then defaults; budget item names offered in the suggestions
+  const freq = {}, names = {};
+  state.log.forEach(e => { const k = ckey(e.cat); freq[k] = (freq[k] || 0) + 1; names[k] = names[k] || e.cat.trim(); });
+  const cats = Object.keys(freq).sort((a, b) => freq[b] - freq[a]).map(k => names[k]);
+  DEFAULT_CATS.forEach(c => { if (!freq[ckey(c)]) cats.push(c); });
+  const budgetItems = B().sections.flatMap(s => s.items).filter(i => i.name);
+  const suggest = [...cats];
+  budgetItems.forEach(i => { if (!suggest.some(c => ckey(c) === ckey(i.name))) suggest.push(i.name); });
+  document.getElementById('chips').innerHTML = cats.slice(0, 12).map(c => `<button type="button" data-chip="${esc(c)}">${esc(c)}</button>`).join('');
+  document.getElementById('cat-list').innerHTML = suggest.map(c => `<option value="${esc(c)}">`).join('');
+
+  // selected day
+  const dateEl = document.getElementById('log-date');
+  if (document.activeElement !== dateEl) dateEl.value = selDate;
+  const dayEntries = state.log.filter(e => e.date === selDate);
+  document.getElementById('day-title').textContent = selDate === today() ? 'Today' : dayLabel(selDate, true);
+  document.getElementById('day-sum').textContent = fmt(sumOf(dayEntries));
+  document.getElementById('day-list').innerHTML = dayEntries.length ? dayEntries.map(entryRow).join('')
+    : '<div class="empty">Nothing logged for this day yet.</div>';
+
+  // day-by-day chart
+  const [y, m] = state.month.split('-').map(Number);
+  const dim = new Date(y, m, 0).getDate();
+  const perDay = Array.from({ length: dim }, (_, i) => sumOf(entries.filter(e => e.date === `${state.month}-${pad(i + 1)}`)));
+  const max = Math.max(...perDay, 0);
+  document.getElementById('days-chart').innerHTML = perDay.map((v, i) => {
+    const ds = `${state.month}-${pad(i + 1)}`, p = max ? v / max : 0, d = i + 1;
+    return `<button class="d${v ? '' : ' z'}${ds === selDate ? ' sel' : ''}" data-day="${ds}" title="${dayLabel(ds)}: ${fmt(v)}">
+      <div class="b" style="height:calc((100% - 15px) * ${p})"></div>
+      <div class="l">${d === 1 || d % 5 === 0 ? d : ''}</div></button>`;
+  }).join('');
+
+  // all entries grouped by day
+  const dates = [...new Set(entries.map(e => e.date))].sort().reverse();
+  document.getElementById('all-count').textContent = `${entries.length}`;
+  document.getElementById('all-list').innerHTML = dates.length ? dates.map(ds => {
+    const list = entries.filter(e => e.date === ds);
+    return `<div class="dayhead"><span>${dayLabel(ds)}</span><span>${fmt(sumOf(list))}</span></div>${list.map(entryRow).join('')}`;
+  }).join('') : '<div class="empty">No entries this month yet.</div>';
+
+  // summary
+  const total = sumOf(entries);
+  const now = new Date(), isNow = now.getFullYear() === y && now.getMonth() + 1 === m;
+  const daysSoFar = isNow ? now.getDate() : dim;
+  document.getElementById('tr-total').textContent = fmt(total);
+  document.getElementById('tr-avg').textContent = fmt(total / daysSoFar);
+  document.getElementById('tr-pace-label').textContent = isNow ? 'On pace for (whole month)' : 'Month total';
+  document.getElementById('tr-pace').textContent = fmt(isNow ? total / daysSoFar * dim : total);
+  document.getElementById('tr-days').textContent = `${dates.length} of ${daysSoFar}`;
+  const bigI = perDay.indexOf(max);
+  document.getElementById('tr-big').textContent = max > 0 ? `${dayLabel(`${state.month}-${pad(bigI + 1)}`)} · ${fmt(max)}` : '—';
+
+  // by category, with budget comparison when a budget item has the same name
+  const groups = {};
+  entries.forEach(e => { const k = ckey(e.cat); (groups[k] = groups[k] || { name: e.cat.trim(), sum: 0, n: 0 }); groups[k].sum += num(e.amount); groups[k].n++; });
+  const gl = Object.entries(groups).sort((a, b) => b[1].sum - a[1].sum);
+  document.getElementById('cat-break').innerHTML = gl.length ? gl.map(([k, g]) => {
+    const p = g.sum / total * 100;
+    const bi = budgetItems.find(i => ckey(i.name) === k && num(i.amount) > 0);
+    const type = bi ? bi.type : 'need';
+    let cmp = '';
+    if (bi) {
+      const diff = num(bi.amount) - g.sum;
+      cmp = `<div class="status muted">Budget ${fmt(num(bi.amount))} — ${diff >= 0 ? `<span class="pos">${fmt(diff)} left</span>` : `<span class="neg">over by ${fmt(-diff)}</span>`}</div>`;
+    }
+    return `<div class="item"><div class="top"><span>${esc(g.name)} <span class="muted">· ${g.n}×</span></span>
+      <span>${fmt(g.sum)} · ${p.toFixed(0)}%</span></div>
+      <div class="track"><div style="width:${p}%;background:var(--${bi ? type : 'accent'})"></div></div>${cmp}</div>`;
+  }).join('') : '<div class="empty">Log some spending to see where your money goes.</div>';
+}
+
+document.getElementById('log-form').addEventListener('submit', e => {
+  e.preventDefault();
+  const date = document.getElementById('log-date').value || today();
+  const catEl = document.getElementById('log-cat'), noteEl = document.getElementById('log-note'), amtEl = document.getElementById('log-amount');
+  let cat = catEl.value.trim();
+  const amount = num(amtEl.value);
+  if (!cat || amount <= 0) return;
+  const existing = state.log.find(x => ckey(x.cat) === ckey(cat));
+  if (existing) cat = existing.cat.trim();
+  state.log.push({ id: uid(), date, cat, note: noteEl.value.trim(), amount: amtEl.value });
+  selDate = date; save();
+  noteEl.value = ''; amtEl.value = ''; catEl.value = '';
+  if (date.slice(0, 7) !== state.month) goMonth(date.slice(0, 7)); else { renderTracker(); update(); }
+  catEl.focus();
+});
+document.getElementById('log-date').addEventListener('change', e => {
+  if (!e.target.value) return;
+  selDate = e.target.value;
+  if (selDate.slice(0, 7) !== state.month) goMonth(selDate.slice(0, 7)); else renderTracker();
+});
+document.getElementById('view-tracker').addEventListener('click', e => {
+  const chip = e.target.closest('[data-chip]');
+  if (chip) { document.getElementById('log-cat').value = chip.dataset.chip; document.getElementById('log-amount').focus(); return; }
+  const day = e.target.closest('[data-day]');
+  if (day) { selDate = day.dataset.day; renderTracker(); return; }
+  const del = e.target.closest('[data-del-log]');
+  if (del) {
+    const i = state.log.findIndex(x => x.id === del.dataset.delLog);
+    if (i >= 0 && confirm(`Delete ${state.log[i].cat} (${fmt(num(state.log[i].amount))})?`)) {
+      state.log.splice(i, 1); save(); renderTracker(); update();
+    }
+  }
+});
+
+function setTab(t) {
+  state.tab = t; save();
+  document.getElementById('view-budget').hidden = t !== 'budget';
+  document.getElementById('view-tracker').hidden = t !== 'tracker';
+  document.querySelectorAll('.tabs button').forEach(b => b.classList.toggle('active', b.dataset.tab === t));
+  if (t === 'tracker') renderTracker();
+}
+document.querySelectorAll('.tabs button').forEach(b => b.addEventListener('click', () => setTab(b.dataset.tab)));
+
 // ---------- start ----------
 if (!state.split) state.split = { need: 50, want: 30, save: 20 };
 ensureMonth(state.month);
+if (!selDate.startsWith(state.month + '-')) selDate = `${state.month}-01`;
 monthEl.value = state.month; curEl.value = state.currency;
-setFormatter(); save(); render();
+setFormatter(); save(); render(); renderTracker(); setTab(state.tab || 'budget');
 </script>
 </body>
 </html>
